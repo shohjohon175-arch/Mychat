@@ -1,6 +1,8 @@
 export default async function handler(req, res) {
   const BASE = "https://googleapis.com";
-  const path = req.query.path || "";
+  const rawUrl = req.url || "";
+  const idx = rawUrl.indexOf("path=");
+  const path = idx !== -1 ? decodeURIComponent(rawUrl.slice(idx + 5)) : "";
   const url = BASE + path;
 
   try {
