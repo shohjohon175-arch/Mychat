@@ -95,17 +95,20 @@
             btn.disabled = true;
 
             try {
-                await fetch(`${DB_URL}/users/${username}.json`, {
-                    method: 'PUT',
+                // PUT o'rniga POST ishlatamiz (CORS muammosiz ishlaydi)
+                const res = await fetch(`${DB_URL}/users.json`, {
+                    method: 'POST',
                     body: JSON.stringify({ name: name, username: username, lastSeen: Date.now() })
                 });
+                if (!res.ok) throw new Error("Xato: " + res.status);
+
                 currentUser = { name, username };
                 localStorage.setItem('mychat_user', JSON.stringify(currentUser));
                 document.getElementById('auth-screen').style.display = 'none';
                 document.getElementById('header-sub').innerText = '@' + currentUser.username;
                 loadUsers();
             } catch (e) {
-                alert("Internet bilan aloqa yo'q!");
+                alert("Xatolik: " + e.message);
                 btn.innerText = "Boshlash";
                 btn.disabled = false;
             }
@@ -119,12 +122,15 @@
             try {
                 const res = await fetch(`${DB_URL}/users.json`);
                 const data = await res.json();
-                allUsers = [];
+                const uniqueUsers = {};
                 if (data) {
                     Object.values(data).forEach(u => {
-                        if (u && u.username && u.username !== currentUser.username) allUsers.push(u);
+                        if (u && u.username && u.username !== currentUser.username) {
+                            uniqueUsers[u.username] = u;
+                        }
                     });
                 }
+                allUsers = Object.values(uniqueUsers);
                 filterUsers();
             } catch (e) {}
         }
@@ -220,7 +226,6 @@
 
         function handleKeyPress(e) { if (e.key === 'Enter') sendMessage(); }
 
-        // Har 2 soniyada yangi xabarlar va foydalanuvchilarni tekshirish
         setInterval(() => {
             if (activeChatUser) loadMessages();
             else if (currentUser) loadUsers();
