@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mychat - Telegram Clone</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: #e5ddd5; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        #auth-screen { position: fixed; inset: 0; background: #fff; z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+        .logo { width: 80px; height: 80px; background: #2AABEE; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-size: 40px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(42, 171, 238, 0.3); }
+        #auth-screen h2 { margin-bottom: 10px; color: #222; }
+        #auth-screen p { color: #777; font-size: 14px; margin-bottom: 25px; text-align: center; }
+        .input-group { width: 100%; max-width: 320px; margin-bottom: 15px; }
+        .input-group input { width: 100%; padding: 14px; border: 1px solid #ddd; border-radius: 10px; font-size: 16px; outline: none; transition: 0.2s; }
+        .input-group input:focus { border-color: #2AABEE; }
+        .btn-primary { width: 100%; max-width: 320px; padding: 14px; background: #2AABEE; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .header { background: #517da2; color: white; padding: 15px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.2); z-index: 10; }
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .back-btn { background: none; border: none; color: white; font-size: 22px; cursor: pointer; display: none; }
+        .header-title { font-size: 18px; font-weight: 600; }
+        .header-sub { font-size: 12px; opacity: 0.8; }
+        .logout-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+        #users-screen { flex: 1; background: #fff; overflow-y: auto; display: flex; flex-direction: column; }
+        .search-bar { padding: 10px; background: #f4f4f5; border-bottom: 1px solid #e5e5e5; }
+        .search-bar input { width: 100%; padding: 10px 15px; border: none; border-radius: 20px; background: #fff; font-size: 15px; outline: none; }
+        .user-item { display: flex; align-items: center; padding: 12px 15px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+        .avatar { width: 48px; height: 48px; border-radius: 50%; background: #2AABEE; color: white; display: flex; justify-content: center; align-items: center; font-size: 20px; font-weight: bold; margin-right: 15px; flex-shrink: 0; }
+        .user-info { flex: 1; overflow: hidden; }
+        .user-name { font-weight: 600; font-size: 16px; color: #222; margin-bottom: 3px; }
+        .user-username { font-size: 13px; color: #888; }
+        #chat-screen { flex: 1; display: none; flex-direction: column; background: #8babd8; background-image: radial-gradient(#ffffff33 1px, transparent 1px); background-size: 20px 20px; overflow: hidden; }
+        #messages-container { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        .message { max-width: 78%; padding: 8px 12px; border-radius: 12px; font-size: 15px; line-height: 1.4; position: relative; word-wrap: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.15); }
+        .msg-in { background: #ffffff; align-self: flex-start; border-bottom-left-radius: 2px; color: #000; }
+        .msg-out { background: #eeffde; align-self: flex-end; border-bottom-right-radius: 2px; color: #000; }
+        .msg-time { font-size: 11px; color: #888; text-align: right; margin-top: 4px; margin-left: 10px; float: right; }
+        .msg-out .msg-time { color: #55a557; }
+        .chat-input-area { background: #fff; padding: 8px 10px; display: flex; align-items: center; gap: 8px; border-top: 1px solid #ddd; }
+        .chat-input-area input { flex: 1; padding: 12px 15px; border: none; background: #f4f4f5; border-radius: 22px; font-size: 16px; outline: none; }
+        .send-btn { width: 44px; height: 44px; border-radius: 50%; background: #2AABEE; color: white; border: none; font-size: 18px; display: flex; justify-content: center; align-items: center; cursor: pointer; flex-shrink: 0; }
+    </style>
+</head>
+<body>
+    <div id="auth-screen">
+        <div class="logo">✈️</div>
+        <h2>Mychat</h2>
+        <p>Davom etish uchun ismingiz va noyob username kiriting</p>
+        <div class="input-group"><input type="text" id="reg-name" placeholder="Ismingiz (masalan: Shohjohon)"></div>
+        <div class="input-group"><input type="text" id="reg-username" placeholder="Username (masalan: shoh_01)"></div>
+        <button class="btn-primary" onclick="loginUser()">Boshlash</button>
+    </div>
+    <div class="header">
+        <div class="header-left">
+            <button class="back-btn" id="back-btn" onclick="closeChat()">←</button>
+            <div>
+                <div class="header-title" id="header-title">Mychat</div>
+                <div class="header-sub" id="header-sub">Foydalanuvchilar</div>
+            </div>
+        </div>
+        <button class="logout-btn" id="logout-btn" onclick="logoutUser()">Chiqish</button>
+    </div>
+    <div id="users-screen">
+        <div class="search-bar"><input type="text" id="search-input" placeholder="Qidirish..." onkeyup="filterUsers()"></div>
+        <div id="users-list"></div>
+    </div>
+    <div id="chat-screen">
+        <div id="messages-container"></div>
+        <div class="chat-input-area">
+            <input type="text" id="message-input" placeholder="Xabar yozing..." onkeypress="handleKeyPress(event)">
+            <button class="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+    <script type="module">
+        import { initializeApp } from "https://gstatic.com";
+        import { getDatabase, ref, set, push, onValue, off } from "https://gstatic.com";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBPk-V3ItfByDKmZJrom6BgRPrsL5NeMqE",
+            authDomain: "://firebaseapp.com",
+            databaseURL: "https://firebaseio.com",
+            projectId: "my-telegram-2187e",
+            storageBucket: "my-telegram-2187e.firebasestorage.app",
+            messagingSenderId: "354073775265",
+            appId: "1:354073775265:web:cfe05ff20705328aa8b4e0"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let currentUser = JSON.parse(localStorage.getItem('mychat_user'));
+        let activeChatUser = null;
+        let activeChatRef = null;
+        let allUsers = [];
+
+        if (currentUser) {
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('header-sub').innerText = '@' + currentUser.username;
+            loadUsers();
+        }
+
+        window.loginUser = function() {
+            const name = document.getElementById('reg-name').value.trim();
+            let username = document.getElementById('reg-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+            if (!name || !username) { alert("Iltimos, ism va username kiriting!"); return; }
+            currentUser = { name, username };
+            localStorage.setItem('mychat_user', JSON.stringify(currentUser));
+            set(ref(db, 'users/' + username), { name: name, username: username, lastSeen: Date.now() });
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('header-sub').innerText = '@' + currentUser.username;
+            loadUsers();
+        };
+
+        window.logoutUser = function() {
+            if(confirm("Akkauntdan chiqmoqchimisiz?")) { localStorage.removeItem('mychat_user'); location.reload(); }
+        };
+
+        function loadUsers() {
+            onValue(ref(db, 'users'), (snapshot) => {
+                const data = snapshot.val();
+                allUsers = [];
+                if (data) {
+                    Object.values(data).forEach(u => { if (u.username !== currentUser.username) allUsers.push(u); });
+                }
+                renderUsers(allUsers);
+            });
+        }
+
+        function renderUsers(users) {
+            const list = document.getElementById('users-list');
+            list.innerHTML = '';
+            if (users.length === 0) {
+                list.innerHTML = '<p style="text-align:center; color:#888; margin-top:30px;">Hozircha boshqa foydalanuvchilar yo\'q.<br>Ikkinchi telefonda ham kirib ko\'ring!</p>';
+                return;
+            }
+            users.forEach(u => {
+                const div = document.createElement('div');
+                div.className = 'user-item';
+                div.onclick = () => openChat(u);
+                div.innerHTML = `<div class="avatar">${u.name.charAt(0).toUpperCase()}</div><div class="user-info"><div class="user-name">${u.name}</div><div class="user-username">@${u.username}</div></div>`;
+                list.appendChild(div);
+            });
+        }
+
+        window.filterUsers = function() {
+            const q = document.getElementById('search-input').value.toLowerCase();
+            renderUsers(allUsers.filter(u => u.name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q)));
+        };
+
+        function getChatId(user1, user2) { return [user1, user2].sort().join('_'); }
+
+        window.openChat = function(user) {
+            activeChatUser = user;
+            document.getElementById('users-screen').style.display = 'none';
+            document.getElementById('logout-btn').style.display = 'none';
+            document.getElementById('chat-screen').style.display = 'flex';
+            document.getElementById('back-btn').style.display = 'block';
+            document.getElementById('header-title').innerText = user.name;
+            document.getElementById('header-sub').innerText = '@' + user.username;
+
+            const chatId = getChatId(currentUser.username, user.username);
+            if (activeChatRef) off(activeChatRef);
+            activeChatRef = ref(db, 'chats/' + chatId);
+            const container = document.getElementById('messages-container');
+            container.innerHTML = '';
+
+            onValue(activeChatRef, (snapshot) => {
+                container.innerHTML = '';
+                const messages = snapshot.val();
+                if (messages) {
+                    Object.values(messages).forEach(msg => {
+                        const isMe = msg.sender === currentUser.username;
+                        const time = new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        const msgDiv = document.createElement('div');
+                        msgDiv.className = `message ${isMe ? 'msg-out' : 'msg-in'}`;
+                        msgDiv.innerHTML = `${msg.text} <span class="msg-time">${time}</span>`;
+                        container.appendChild(msgDiv);
+                    });
+                    container.scrollTop = container.scrollHeight;
+                }
+            });
+        };
+
+        window.closeChat = function() {
+            if (activeChatRef) off(activeChatRef);
+            activeChatUser = null;
+            document.getElementById('chat-screen').style.display = 'none';
+            document.getElementById('back-btn').style.display = 'none';
+            document.getElementById('users-screen').style.display = 'flex';
+            document.getElementById('logout-btn').style.display = 'block';
+            document.getElementById('header-title').innerText = 'Mychat';
+            document.getElementById('header-sub').innerText = '@' + currentUser.username;
+        };
+
+        window.sendMessage = function() {
+            const input = document.getElementById('message-input');
+            const text = input.value.trim();
+            if (!text || !activeChatUser) return;
+            push(ref(db, 'chats/' + getChatId(currentUser.username, activeChatUser.username)), {
+                sender: currentUser.username,
+                text: text,
+                timestamp: Date.now()
+            });
+            input.value = '';
+            input.focus();
+        };
+
+        window.handleKeyPress = function(e) { if (e.key === 'Enter') sendMessage(); };
+    </script>
+</body>
+</html>
