@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mychat</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+        body { background: #e5ddd5; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        #auth-screen { position: fixed; inset: 0; background: #fff; z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+        .logo { width: 80px; height: 80px; background: #2AABEE; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: #fff; font-size: 40px; margin-bottom: 20px; }
+        .input-group { width: 100%; max-width: 320px; margin: 8px 0; }
+        .input-group input { width: 100%; padding: 14px; border: 1px solid #ddd; border-radius: 10px; font-size: 16px; }
+        .btn-primary { width: 100%; max-width: 320px; padding: 14px; background: #2AABEE; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; margin-top: 10px; }
+        .header { background: #517da2; color: #fff; padding: 15px; display: flex; align-items: center; justify-content: space-between; }
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .back-btn { background: none; border: none; color: #fff; font-size: 22px; display: none; }
+        .logout-btn { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 6px 12px; border-radius: 6px; }
+        #users-screen { flex: 1; background: #fff; overflow-y: auto; }
+        .user-item { display: flex; align-items: center; padding: 12px 15px; border-bottom: 1px solid #f0f0f0; }
+        .avatar { width: 46px; height: 46px; border-radius: 50%; background: #2AABEE; color: #fff; display: flex; justify-content: center; align-items: center; font-weight: bold; margin-right: 12px; }
+        #chat-screen { flex: 1; display: none; flex-direction: column; background: #8babd8; overflow: hidden; }
+        #messages-container { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        .message { max-width: 78%; padding: 8px 12px; border-radius: 12px; font-size: 15px; word-wrap: break-word; }
+        .msg-in { background: #fff; align-self: flex-start; }
+        .msg-out { background: #eeffde; align-self: flex-end; }
+        .msg-time { font-size: 10px; color: #888; margin-left: 8px; float: right; margin-top: 4px; }
+        .chat-input-area { background: #fff; padding: 8px; display: flex; gap: 8px; }
+        .chat-input-area input { flex: 1; padding: 12px; border: none; background: #f4f4f5; border-radius: 20px; font-size: 16px; outline: none; }
+        .send-btn { width: 44px; height: 44px; border-radius: 50%; background: #2AABEE; color: #fff; border: none; font-size: 18px; }
+    </style>
+</head>
+<body>
+    <div id="auth-screen">
+        <div class="logo">✈️</div>
+        <h2>Mychat</h2>
+        <div class="input-group"><input type="text" id="reg-name" placeholder="Ismingiz"></div>
+        <div class="input-group"><input type="text" id="reg-username" placeholder="Username (masalan: shoh_01)"></div>
+        <button class="btn-primary" id="login-btn" onclick="loginUser()">Boshlash</button>
+    </div>
+    <div class="header">
+        <div class="header-left">
+            <button class="back-btn" id="back-btn" onclick="closeChat()">←</button>
+            <div>
+                <div id="header-title" style="font-weight:bold;">Mychat</div>
+                <div id="header-sub" style="font-size:12px;">Foydalanuvchilar</div>
+            </div>
+        </div>
+        <button class="logout-btn" id="logout-btn" onclick="logoutUser()">Chiqish</button>
+    </div>
+    <div id="users-screen"><div id="users-list"></div></div>
+    <div id="chat-screen">
+        <div id="messages-container"></div>
+        <div class="chat-input-area">
+            <input type="text" id="message-input" placeholder="Xabar yozing...">
+            <button class="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+    <script>
+        var BASE = "https://googleapis.com";
+        var currentUser = JSON.parse(localStorage.getItem('mychat_user'));
+        var activeChatUser = null;
+        var lastCount = 0;
+
+        if (currentUser) {
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('header-sub').innerText = '@' + currentUser.username;
+            loadUsers();
+        }
+        async function loginUser() {
+            var name = document.getElementById('reg-name').value.trim();
+            var username = document.getElementById('reg-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+            if (!name || !username) { alert("Ism va username kiriting!"); return; }
+            var btn = document.getElementById('login-btn');
+            btn.innerText = "Yuklanmoqda...";
+            try {
+                var res = await fetch(BASE + "/users?documentId=" + username, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ fields: { name: { stringValue: name }, username: { stringValue: username } } })
+                });
+                if (!res.ok && res.status !== 409) throw new Error("Server xatosi: " + res.status);
+                currentUser = { name: name, username: username };
+                localStorage.setItem('mychat_user', JSON.stringify(currentUser));
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('header-sub').innerText = '@' + username;
+                loadUsers();
+            } catch (e) {
+                alert("Xatolik: " + e.message);
+                btn.innerText = "Boshlash";
+            }
+        }
+
+        function logoutUser() { localStorage.removeItem('mychat_user'); location.reload(); }
+
+        async function loadUsers() {
+            try {
+                var res = await fetch(BASE + "/users");
+                var data = await res.json();
+                var list = document.getElementById('users-list');
+                list.innerHTML = '';
+                var count = 0;
+                if (data.documents) {
+                    data.documents.forEach(function(doc) {
+                        var u = { name: doc.fields.name.stringValue, username: doc.fields.username.stringValue };
+                        if (u.username !== currentUser.username) {
+                            count++;
+                            var div = document.createElement('div');
+                            div.className = 'user-item';
+                            div.onclick = function() { openChat(u); };
+                            div.innerHTML = '<div class="avatar">' + u.name[0].toUpperCase() + '</div><div><b>' + u.name + '</b><br><small style="color:#888">@' + u.username + '</small></div>';
+                            list.appendChild(div);
+                        }
+                    });
+                }
+                if (count === 0) list.innerHTML = '<p style="text-align:center;color:#888;margin-top:30px;">Hozircha boshqa foydalanuvchilar yo\'q.<br>Ikkinchi telefonda ham kirib ko\'ring!</p>';
+            } catch (e) {}
+        }
+
+        function getChatId(u1, u2) { return [u1, u2].sort().join('_'); }
+
+        function openChat(user) {
+            activeChatUser = user;
+            lastCount = 0;
+            document.getElementById('users-screen').style.display = 'none';
+            document.getElementById('logout-btn').style.display = 'none';
+            document.getElementById('chat-screen').style.display = 'flex';
+            document.getElementById('back-btn').style.display = 'block';
+            document.getElementById('header-title').innerText = user.name;
+            document.getElementById('header-sub').innerText = '@' + user.username;
+            loadMessages();
+        }
+
+        function closeChat() {
+            activeChatUser = null;
+            document.getElementById('chat-screen').style.display = 'none';
+            document.getElementById('back-btn').style.display = 'none';
+            document.getElementById('users-screen').style.display = 'flex';
+            document.getElementById('logout-btn').style.display = 'block';
+            document.getElementById('header-title').innerText = 'Mychat';
+            document.getElementById('header-sub').innerText = '@' + currentUser.username;
+            loadUsers();
+        }
+
+        async function loadMessages() {
+            if (!activeChatUser) return;
+            try {
+                var chatId = getChatId(currentUser.username, activeChatUser.username);
+                var res = await fetch(BASE + "/chats_" + chatId + "?pageSize=100");
+                var data = await res.json();
+                var container = document.getElementById('messages-container');
+                if (data.documents && data.documents.length !== lastCount) {
+                    lastCount = data.documents.length;
+                    var msgs = data.documents.map(function(d) {
+                        return { sender: d.fields.sender.stringValue, text: d.fields.text.stringValue, time: Number(d.fields.time.integerValue) };
+                    }).sort(function(a, b) { return a.time - b.time; });
+                    container.innerHTML = '';
+                    msgs.forEach(function(m) {
+                        var isMe = m.sender === currentUser.username;
+                        var t = new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        var div = document.createElement('div');
+                        div.className = 'message ' + (isMe ? 'msg-out' : 'msg-in');
+                        div.innerHTML = m.text + '<span class="msg-time">' + t + '</span>';
+                        container.appendChild(div);
+                    });
+                    container.scrollTop = container.scrollHeight;
+                }
+            } catch (e) {}
+        }
+
+        async function sendMessage() {
+            var input = document.getElementById('message-input');
+            var text = input.value.trim();
+            if (!text || !activeChatUser) return;
+            input.value = '';
+            var chatId = getChatId(currentUser.username, activeChatUser.username);
+            await fetch(BASE + "/chats_" + chatId, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ fields: { sender: { stringValue: currentUser.username }, text: { stringValue: text }, time: { integerValue: String(Date.now()) } } })
+            });
+            loadMessages();
+        }
+
+        setInterval(function() { if (activeChatUser) loadMessages(); else if (currentUser) loadUsers(); }, 2000);
+    </script>
+</body>
+</html>
