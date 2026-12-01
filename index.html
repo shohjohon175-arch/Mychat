@@ -1,0 +1,54 @@
+// Kirish / Ro'yxatdan o'tish
+        window.loginUser = function() {
+            const name = document.getElementById('reg-name').value.trim();
+            let username = document.getElementById('reg-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+
+            if (!name || !username) {
+                alert("Iltimos, ism va username kiriting!");
+                return;
+            }
+
+            currentUser = { name, username };
+            localStorage.setItem('mychat_user', JSON.stringify(currentUser));
+
+            // Bazaga saqlash
+            set(ref(db, 'users/' + username), {
+                name: name,
+                username: username,
+                lastSeen: Date.now()
+            });
+
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('header-sub').innerText = '@' + currentUser.username;
+            loadUsers();
+        };
+
+        // Chiqish
+        window.logoutUser = function() {
+            if(confirm("Akkauntdan chiqmoqchimisiz?")) {
+                localStorage.removeItem('mychat_user');
+                location.reload();
+            }
+        };
+
+        // Foydalanuvchilarni yuklash
+        function loadUsers() {
+            const usersRef = ref(db, 'users');
+            onValue(usersRef, (snapshot) => {
+                const data = snapshot.val();
+                allUsers = [];
+                if (data) {
+                    Object.values(data).forEach(u => {
+                        if (u.username !== currentUser.username) {
+                            allUsers.push(u);
+                        }
+                    });
+                }
+                renderUsers(allUsers);
+            });
+        }
+
+        function renderUsers(users) {
+            const list = document.getElementById('users-list');
+            list.innerHTML = '';
+            if (users.length === 0) {
